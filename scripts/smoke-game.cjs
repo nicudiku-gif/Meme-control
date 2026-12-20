@@ -38,8 +38,8 @@ if (!source.includes('preload().then(()=>{buildCity();ready=true;')) {
   throw new Error('Sunny City must be built only after its bundled models load');
 }
 if (!html.includes('SUNNY CITY')) throw new Error('Sunny City branding/map is missing');
-if (!html.includes('"three":"./three.module.js"') || !html.includes('"three/addons/":"./three/addons/"')) throw new Error('Three.js must be bundled locally for offline play');
-for (const file of ['three.module.js','three/addons/loaders/GLTFLoader.js','three/addons/utils/BufferGeometryUtils.js','three/addons/utils/SkeletonUtils.js']) {
-  if (!fs.existsSync(path.join(root, file)) || fs.statSync(path.join(root, file)).size < 1000) throw new Error('Missing local Three.js dependency: ' + file);
+if (!html.includes('"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"') ||
+    !html.includes('"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"')) {
+  throw new Error('Three.js CDN import map is missing');
 }
 console.log('MEME CONTROL smoke test passed: syntax, ' + keys.length + ' city models, ' + peopleKeys.length + ' character models, GLB headers and core survival systems.');
