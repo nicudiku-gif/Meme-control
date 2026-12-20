@@ -49,7 +49,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bdcff;fon
 .bar i{display:block;width:100%;height:100%;border-radius:20px;background:linear-gradient(90deg,#39d37e,#c0e94c);transition:width .15s}
 #xpBar{margin-top:7px}
 #xpFill{background:linear-gradient(90deg,#42caff,#9b7bff)}
-#hint{position:absolute;top:116px;left:12px;right:12px;text-align:center;color:white;font-size:10px;font-weight:1000;letter-spacing:.08em;text-shadow:0 2px 4px #124766}
+#hint{position:absolute;top:150px;left:12px;right:12px;text-align:center;color:white;font-size:10px;font-weight:1000;letter-spacing:.08em;text-shadow:0 2px 4px #124766}
 #controls{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));height:140px;pointer-events:none}
 .pad{position:absolute;bottom:0;width:116px;height:116px;border:3px solid #fff;background:#17496755;border-radius:50%;box-shadow:0 4px 12px #123b5633;pointer-events:auto;touch-action:none}
 #joy{left:12px}
@@ -91,7 +91,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const CITY=window.MC_CITY_ASSETS||{},PEOPLE=window.MC_PEOPLE_ASSETS||{};
-const cityKeys=['ruas/asfalto_reta','ruas/asfalto_cruzamento','ruas/asfalto_faixa_pedestre','ruas/calcada','ruas/praca','ruas/rotatoria','terreno/grama','residencial/casa_simples','residencial/casa_sobrado','residencial/casa_media','residencial/predio_alto','residencial/predio_apartamentos','comercial/loja_esquina','comercial/mercado','comercial/restaurante','comercial/posto_combustivel','comercial/shopping','publicos/escola','publicos/hospital','publicos/policia','parques/parque','mobiliario/banco_praca','mobiliario/poste_luz','mobiliario/semaforo','mobiliario/parquinho','mobiliario/ponto_onibus','vegetacao/ipe_amarelo','vegetacao/arbustos','vegetacao/araucaria','veiculos/carro','veiculos/taxi','veiculos/onibus'];
+const cityKeys=['ruas/asfalto_reta','ruas/asfalto_cruzamento','ruas/asfalto_faixa_pedestre','ruas/praca','ruas/rotatoria','residencial/casa_simples','residencial/casa_sobrado','residencial/casa_media','residencial/predio_alto','residencial/predio_apartamentos','comercial/loja_esquina','comercial/mercado','comercial/restaurante','comercial/posto_combustivel','comercial/shopping','publicos/escola','publicos/hospital','publicos/policia','parques/parque','mobiliario/banco_praca','mobiliario/poste_luz','mobiliario/semaforo','mobiliario/parquinho','mobiliario/ponto_onibus','vegetacao/ipe_amarelo','vegetacao/arbustos','vegetacao/araucaria','veiculos/carro','veiculos/taxi','veiculos/onibus'];
 const peopleKeys=['rally_driver_man_01','crowd_spectator_man_red_tshirt_shorts','crowd_spectator_man_white_tshirt_beard','crowd_spectator_old_man_green_tshirt_cap','crowd_spectator_woman_pink_tshirt','crowd_marshal_man_orange_vest'];
 let renderer,scene,camera,clock,loader,world,hero,heroMixer,heroActions={},heroMoving=false;
 let cache={},obstacles=[],blocked,flow,enemies=[],bullets=[],drops=[],decor=[];
