@@ -76,7 +76,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bdcff;fon
 <script src="models-city-3.js"></script>
 <script src="models-city-4.js"></script>
 <script src="models-people.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./three/addons/"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -107,7 +107,7 @@ async function preload(){loader=new GLTFLoader();const total=cityKeys.length+peo
 function mat(c,rough=.75,metal=0,em=0){return new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,emissive:em})}
 function add(parent,geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function cloneScene(key,skinned=false){const source=cache[key].scene;const g=skinned?SkeletonUtils.clone(source):source.clone(true);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(skinned&&o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});return g}
-function place(key,x,z,rot=0,scale=1,collider=null,y=0){const g=cloneScene(key);g.position.set(x,y,z);g.rotation.y=rot;g.scale.setScalar(scale);world.add(g);if(collider)obstacles.push({x,z,w:collider[0],d:collider[1]});return g}
+function place(key,x,z,rot=0,scale=1,collider=null,y=0){const g=cloneScene(key);g.position.set(x,y,z);g.rotation.y=rot;g.scale.setScalar(scale);const casts=key.startsWith('residencial/')||key.startsWith('comercial/')||key.startsWith('publicos/')||key.startsWith('parques/')||key.startsWith('vegetacao/');g.traverse(o=>{if(o.isMesh){o.castShadow=casts;o.receiveShadow=true}});world.add(g);if(collider)obstacles.push({x,z,w:collider[0],d:collider[1]});return g}
 function sign(x,y,z,text){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#1688bd';ctx.fillRect(0,0,512,128);ctx.fillStyle='#fff';ctx.font='1000 56px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#064d7c';ctx.shadowBlur=8;ctx.fillText(text,256,66);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(6.4,1.6),new THREE.MeshBasicMaterial({map:tex,transparent:true}));m.position.set(x,y,z);world.add(m);return m}
 function buildCity(){
  world=new THREE.Group();scene.add(world);obstacles=[];
@@ -150,10 +150,10 @@ function buildGrid(){blocked=new Uint8Array(N*N);for(let z=0;z<N;z++)for(let x=0
 function hit(x,z,r){if(Math.abs(x)>H-1-r||Math.abs(z)>H-1-r)return true;for(const o of obstacles){const qx=clamp(x,o.x-o.w/2,o.x+o.w/2),qz=clamp(z,o.z-o.d/2,o.z+o.d/2),dx=x-qx,dz=z-qz;if(dx*dx+dz*dz<r*r)return true}return false}
 function moveObj(o,dx,dz,r){let x=o.position.x+dx;if(!hit(x,o.position.z,r))o.position.x=x;let z=o.position.z+dz;if(!hit(o.position.x,z,r))o.position.z=z}
 function flowBuild(){flow.fill(32767);let c=cell(hero.position.x,hero.position.z),sx=c.x,sz=c.z;if(blocked[idx(sx,sz)]){let found=false;for(let r=1;r<5&&!found;r++)for(let z=-r;z<=r&&!found;z++)for(let x=-r;x<=r;x++){let a=sx+x,b=sz+z;if(a>=0&&b>=0&&a<N&&b<N&&!blocked[idx(a,b)]){sx=a;sz=b;found=true;break}}}const q=new Int16Array(N*N),head=0;let h=0,n=0;q[n++]=idx(sx,sz);flow[idx(sx,sz)]=0;while(h<n){const k=q[h++],x=k%N,z=(k/N)|0,d=flow[k]+1;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=z+dz;if(a<0||b<0||a>=N||b>=N||blocked[idx(a,b)])continue;const j=idx(a,b);if(flow[j]>d){flow[j]=d;q[n++]=j}}}}
-function character(key){const g=cloneScene(key,true);g.position.set(0,0,0);return g}
+function character(key){const g=cloneScene(key,true);g.position.set(0,0,0);g.traverse(o=>{if(o.isMesh)o.castShadow=false});return g}
 function animateModel(g,clips,kind){if(!clips||!clips.length)return null;const mixer=new THREE.AnimationMixer(g);let clip=clips.find(c=>c.name.toLowerCase().includes(kind))||clips[0];mixer.clipAction(clip).play();return mixer}
 function addGun(g){const gun=new THREE.Group();gun.position.set(.32,1.12,.28);g.add(gun);const dark=mat(0x263e58,.38,.5),blue=mat(0x54dfff,.28,.45,0x1484b8),gold=mat(0xffd14d,.35,.25);add(gun,new THREE.BoxGeometry(.22,.22,.62),dark,0,0,.26);add(gun,new THREE.CylinderGeometry(.075,.11,.48,10),blue,0,0,.72).rotation.x=Math.PI/2;add(gun,new THREE.TorusGeometry(.11,.025,6,12),gold,0,0,.97).rotation.x=Math.PI/2;add(gun,new THREE.BoxGeometry(.13,.3,.16),dark,0,-.18,.15);return gun}
-function heroModel(){hero=character('rally_driver_man_01');hero.scale.setScalar(1);scene.add(hero);heroMixer=animateModel(hero,cache.rally_driver_man_01.animations,'parado')||new THREE.AnimationMixer(hero);heroActions={idle:cache.rally_driver_man_01.animations.find(c=>c.name.toLowerCase().includes('parado')),walk:cache.rally_driver_man_01.animations.find(c=>c.name.toLowerCase().includes('correr'))};addGun(hero);return hero}
+function heroModel(){hero=character('rally_driver_man_01');hero.traverse(o=>{if(o.isMesh)o.castShadow=true});hero.scale.setScalar(1);scene.add(hero);heroMixer=animateModel(hero,cache.rally_driver_man_01.animations,'parado')||new THREE.AnimationMixer(hero);heroActions={idle:cache.rally_driver_man_01.animations.find(c=>c.name.toLowerCase().includes('parado')),walk:cache.rally_driver_man_01.animations.find(c=>c.name.toLowerCase().includes('correr'))};addGun(hero);return hero}
 const kinds=[
  {name:'BANANA BRO',key:'crowd_spectator_man_red_tshirt_shorts',hp:28,s:2.15,r:.46,d:7,color:0xffd34f,hat:'banana'},
  {name:'SIGMA NPC',key:'crowd_spectator_man_white_tshirt_beard',hp:24,s:3.25,r:.42,d:6,color:0x6a8eea,hat:'glasses'},
