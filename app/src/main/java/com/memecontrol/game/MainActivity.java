@@ -13,7 +13,7 @@ import android.view.View;
 
 public class MainActivity extends Activity {
     private static final String REMOTE_GAME_URL =
-        "https://nicudiku-gif.github.io/Meme-control/";
+        "https://meme-control-game.pages.dev/";
     private WebView web;
     private boolean localFallbackLoaded = false;
 
