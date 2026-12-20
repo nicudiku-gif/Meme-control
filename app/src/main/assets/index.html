@@ -97,7 +97,7 @@ const peopleKeys=['rally_driver_man_01','crowd_spectator_man_red_tshirt_shorts',
 let renderer,scene,camera,clock,loader,world,hero,heroMixer,heroActions={},heroMoving=false;
 let cache={},obstacles=[],blocked,flow,enemies=[],bullets=[],drops=[],decor=[];
 let active=false,paused=false,ended=false,ready=false,t=0,spawnT=0,flowT=0,shotT=0,dashT=0,invuln=0,hp=100,maxHp=100,xp=0,xpNeed=12,lvl=1,kills=0,earned=0,damage=22,rate=.28,speed=7.1,magnet=4,aim=0,fireHeld=false,aimHeld=false,aimManual=false,aimVec={x:0,y:1},move={x:0,y:0},keys={},mouse={down:false,x:0,y:0},soundOn=true,toastTimer=0,bank=0,best=0;
-const N=80,C=1,H=40,idx=(x,z)=>z*N+x;
+const N=160,C=2,H=160,idx=(x,z)=>z*N+x;
 try{const s=JSON.parse(localStorage.getItem('memeControlSunnyV2')||'{}');bank=s.coins||0;best=s.best||0}catch(e){}
 function save(){try{localStorage.setItem('memeControlSunnyV2',JSON.stringify({coins:bank,best}))}catch(e){}}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1250)}
@@ -112,35 +112,102 @@ function place(key,x,z,rot=0,scale=1,collider=null,y=0){const g=cloneScene(key);
 function sign(x,y,z,text){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#1688bd';ctx.fillRect(0,0,512,128);ctx.fillStyle='#fff';ctx.font='1000 56px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#064d7c';ctx.shadowBlur=8;ctx.fillText(text,256,66);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(6.4,1.6),new THREE.MeshBasicMaterial({map:tex,transparent:true}));m.position.set(x,y,z);world.add(m);return m}
 function buildCity(){
  world=new THREE.Group();scene.add(world);obstacles=[];
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(84,84),mat(0x91d77e,.96));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;world.add(ground);
- const asphalt=mat(0x414b58,.92),sidewalk=mat(0xc9c9bb,.95),lane=mat(0xf4e8b5,.8),curb=mat(0x8e999c,.9),roads=[-30,-15,0,15,30];
+ const groundMat=mat(0x829b70,.98),asphalt=mat(0x343d49,.94),sidewalk=mat(0xbfc3bd,.9),curb=mat(0x7e898c,.9),lane=mat(0xf2df9d,.75),cross=mat(0xf4f1df,.8),plazaMat=mat(0xaaa99f,.92);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.1;ground.receiveShadow=true;world.add(ground);
+ const roads=[];for(let v=-140;v<=140;v+=40)roads.push(v);
  for(const r of roads){
-  const v=new THREE.Mesh(new THREE.BoxGeometry(6.8,.12,82),asphalt);v.position.set(r,-.005,0);v.receiveShadow=true;world.add(v);
-  const hz=new THREE.Mesh(new THREE.BoxGeometry(82,.12,6.8),asphalt);hz.position.set(0,-.004,r);hz.receiveShadow=true;world.add(hz);
-  for(let p=-38;p<=38;p+=5){add(world,new THREE.BoxGeometry(.12,.018,2.1),lane,r,.06,p);add(world,new THREE.BoxGeometry(2.1,.018,.12),lane,p,.06,r)}
-  for(const side of [-1,1]){const sx=r+side*4.6,sz=r+side*4.6;const vw=new THREE.Mesh(new THREE.BoxGeometry(2.1,.22,82),sidewalk);vw.position.set(sx,.02,0);vw.receiveShadow=true;world.add(vw);const hw=new THREE.Mesh(new THREE.BoxGeometry(82,.22,2.1),sidewalk);hw.position.set(0,.02,sz);hw.receiveShadow=true;world.add(hw);add(world,new THREE.BoxGeometry(.12,.24,82),curb,sx-side*1.08,.02,0);add(world,new THREE.BoxGeometry(82,.24,.12),curb,0,.02,sz-side*1.08)}
+  const v=new THREE.Mesh(new THREE.BoxGeometry(10,.16,320),asphalt);v.position.set(r,-.015,0);v.receiveShadow=true;world.add(v);
+  const hz=new THREE.Mesh(new THREE.BoxGeometry(320,.16,10),asphalt);hz.position.set(0,-.015,r);hz.receiveShadow=true;world.add(hz);
+  for(const side of [-1,1]){
+   const sx=r+side*6.5,sz=r+side*6.5;
+   const sw=new THREE.Mesh(new THREE.BoxGeometry(2.7,.24,320),sidewalk);sw.position.set(sx,.025,0);sw.receiveShadow=true;world.add(sw);
+   const sh=new THREE.Mesh(new THREE.BoxGeometry(320,.24,2.7),sidewalk);sh.position.set(0,.025,sz);sh.receiveShadow=true;world.add(sh);
+   add(world,new THREE.BoxGeometry(.18,.28,320),curb,sx-side*1.42,.03,0);
+   add(world,new THREE.BoxGeometry(320,.28,.18),curb,0,.03,sz-side*1.42);
+  }
+  for(let p=-150;p<=150;p+=14){
+   add(world,new THREE.BoxGeometry(.16,.025,5),lane,r,.075,p);
+   add(world,new THREE.BoxGeometry(5,.025,.16),lane,p,.075,r);
+  }
  }
- for(const x of roads)for(const z of roads){place('ruas/asfalto_cruzamento',x,z,0,1,null,0);if(Math.abs(x)<30&&Math.abs(z)<30){place('ruas/asfalto_faixa_pedestre',x,z-4,0,.9,null,.02);place('ruas/asfalto_faixa_pedestre',x-4,z,Math.PI/2,.9,null,.02)}}
- const buildings=[
- ['residencial/casa_sobrado',-22.5,-22.5,1.08,5.4,5],['comercial/mercado',-7.5,-22.5,1.15,6,5.6],['publicos/hospital',7.5,-22.5,.95,6.5,6.4],['residencial/predio_apartamentos',22.5,-22.5,1.05,6,5.8],
- ['comercial/restaurante',-22.5,-7.5,1.1,5.8,5.5],['publicos/escola',-7.5,-7.5,.95,6.2,6.2],['residencial/casa_media',22.5,-7.5,1.12,5.2,5],
- ['residencial/casa_simples',-22.5,7.5,1.25,4.8,4.8],['comercial/posto_combustivel',7.5,7.5,1,6.2,5.8],['residencial/predio_alto',22.5,7.5,1.05,6,5.8],
- ['comercial/shopping',-22.5,22.5,.78,7,6.8],['residencial/predio_apartamentos',-7.5,22.5,.95,6.2,5.8],['comercial/restaurante',7.5,22.5,1,5.8,5.4],['residencial/casa_sobrado',22.5,22.5,1.12,5.4,5.2]];
- for(const b of buildings)place(b[0],b[1],b[2],0,b[3],[b[4],b[5]]);
- place('parques/parque',-7.5,7.5,0,.8,[5.5,5.5],0);place('ruas/praca',7.5,-7.5,0,.9,[5.5,5.5],0);
- const trees=[[-26,-26],[-19,-26],[-26,-19],[-19,-19],[-11,-26],[-4,-26],[4,-26],[11,-26],[19,-26],[26,-26],[-26,-11],[-19,-11],[19,-11],[26,-11],[-26,11],[-19,11],[19,11],[26,11],[-26,26],[-19,26],[-11,26],[-4,26],[4,26],[11,26],[19,26],[26,26]];
- for(const [x,z] of trees)place('vegetacao/ipe_amarelo',x,z,Math.random()*6,.78,null,0);
- for(const [x,z] of [[-26,-23],[-19,-23],[-11,-23],[-4,-23],[4,-23],[11,-23],[19,-23],[26,-23],[-26,-8],[-19,-8],[19,-8],[26,-8],[-26,8],[-19,8],[19,8],[26,8],[-26,23],[-19,23],[-11,23],[-4,23],[4,23],[11,23],[19,23],[26,23]])place('mobiliario/poste_luz',x,z,0,.9,null,0);
- for(const [x,z] of [[-24,-15],[-9,-15],[9,-15],[24,-15],[-24,0],[-9,0],[9,0],[24,0],[-24,15],[-9,15],[9,15],[24,15]])place('mobiliario/banco_praca',x,z,Math.random()*6,.85,null,0);
- for(const [x,z] of [[-27,-18],[-12,-18],[12,-18],[27,-18],[-27,18],[-12,18],[12,18],[27,18]])place('mobiliario/semaforo',x,z,0,.9,null,0);
- for(const [x,z,rot,key] of [[-26,-10,Math.PI/2,'veiculos/carro'],[-11,-10,Math.PI/2,'veiculos/taxi'],[11,-10,Math.PI/2,'veiculos/carro'],[26,-10,Math.PI/2,'veiculos/onibus'],[-26,5,Math.PI/2,'veiculos/carro'],[-11,5,Math.PI/2,'veiculos/taxi'],[11,5,Math.PI/2,'veiculos/carro'],[26,5,Math.PI/2,'veiculos/carro'],[-26,20,Math.PI/2,'veiculos/onibus'],[-11,20,Math.PI/2,'veiculos/carro'],[11,20,Math.PI/2,'veiculos/taxi'],[26,20,Math.PI/2,'veiculos/carro']])place(key,x,z,rot,.82,[2.1,3.8],.05);
- for(const [x,z] of [[-30,-30],[0,-30],[30,-30],[-30,30],[0,30],[30,30]])place('mobiliario/ponto_onibus',x+3,z+3,Math.PI/2,.9,null,0);
- sign(0,6.2,-38,'WELCOME TO SUNNY CITY');sign(0,4.5,38,'SUNNY CITY DISTRICT');
- const fence=mat(0x4ba86b);for(let x=-39;x<=39;x+=4){add(world,new THREE.CylinderGeometry(.16,.22,1.2,7),mat(0x94683e),x,.6,-39);add(world,new THREE.IcosahedronGeometry(.8,1),fence,x,1.5,-39);add(world,new THREE.CylinderGeometry(.16,.22,1.2,7),mat(0x94683e),x,.6,39);add(world,new THREE.IcosahedronGeometry(.8,1),fence,x,1.5,39)}
+ for(const x of roads)for(const z of roads){
+  for(let q=-2;q<=2;q++){
+   add(world,new THREE.BoxGeometry(.9,.03,.2),cross,x+q*1.25,.09,z-7.1);
+   add(world,new THREE.BoxGeometry(.9,.03,.2),cross,x+q*1.25,.09,z+7.1);
+   add(world,new THREE.BoxGeometry(.2,.03,.9),cross,x-7.1,.09,z+q*1.25);
+   add(world,new THREE.BoxGeometry(.2,.03,.9),cross,x+7.1,.09,z+q*1.25);
+  }
+ }
+ // A clear central civic square gives the player a safe, readable starting area.
+ const square=new THREE.Mesh(new THREE.BoxGeometry(27,.22,27),plazaMat);square.position.set(0,.02,0);square.receiveShadow=true;world.add(square);
+ const fountain=new THREE.Group();add(fountain,new THREE.CylinderGeometry(3.1,3.5,.55,24),mat(0x87979a,.35,.25),0,.32,0);
+ add(fountain,new THREE.CylinderGeometry(2.35,2.5,.18,24),mat(0x5bb8d2,.25,.3),0,.68,0);
+ add(fountain,new THREE.CylinderGeometry(.38,.48,1.3,12),mat(0x9aa8ad,.3,.4),0,1.35,0);
+ add(fountain,new THREE.SphereGeometry(.5,12,10),mat(0x7bd7e9,.2,.1),0,2.05,0);world.add(fountain);
+ const buildingTypes=[
+  ['residencial/casa_simples',1.85,10,9],['residencial/casa_sobrado',1.8,11,10],
+  ['residencial/casa_media',1.8,11,10],['residencial/predio_alto',1.75,13,12],
+  ['residencial/predio_apartamentos',1.75,13,12],['comercial/loja_esquina',1.8,12,10],
+  ['comercial/mercado',1.65,14,12],['comercial/restaurante',1.8,12,10],
+  ['comercial/posto_combustivel',1.5,15,13],['comercial/shopping',1.3,18,16],
+  ['publicos/escola',1.7,15,14],['publicos/hospital',1.65,15,14],
+  ['publicos/policia',1.7,13,12]
+ ];
+ let blockNo=0;
+ for(let z=-120;z<=120;z+=40){
+  for(let x=-120;x<=120;x+=40){
+   if((x===0&&z===0)||(x===-40&&z===40)||(x===40&&z===-40))continue;
+   let typeIndex=(blockNo*7+Math.abs(x/40)*3+Math.abs(z/40)*5)%buildingTypes.length;
+   if(Math.abs(x)<41&&Math.abs(z)<41)typeIndex=[3,4,6,9,10,11][blockNo%6];
+   const [key,scale,w,d]=buildingTypes[typeIndex];
+   place(key,x-5,z-4,(blockNo%4)*Math.PI/2,scale,[w,d],0);
+   if(blockNo%3===0){
+    const second=buildingTypes[(typeIndex+5)%buildingTypes.length];
+    place(second[0],x+8.5,z+8,((blockNo+1)%4)*Math.PI/2,Math.min(1.35,second[1]*.78),[8.5,8],0);
+   }
+   blockNo++;
+  }
+ }
+ // Park and pedestrian plaza occupy full city blocks rather than tiny decorative patches.
+ place('parques/parque',-40,40,0,2.1,[21,21],-.02);
+ place('ruas/praca',40,-40,0,1.7,[19,19],0);
+ for(const [x,z] of [[-48,32],[-32,32],[-48,48],[-32,48],[32,-48],[48,-48],[32,-32],[48,-32]])place('vegetacao/ipe_amarelo',x,z,Math.random()*6,.95,null,0);
+ // Street trees and furniture are placed along sidewalks and at selected intersections.
+ for(let r=-140;r<=140;r+=40){
+  for(let p=-120;p<=120;p+=40){
+   if(Math.abs(p-r)<18)continue;
+   if((Math.abs(r/40)+Math.abs(p/40))%2===0){
+    place('vegetacao/ipe_amarelo',r+8.4,p+8.4,Math.random()*6,.92,null,0);
+    place('mobiliario/poste_luz',r-8.1,p-8.1,0,1.25,null,0);
+   }
+   if((Math.abs(r/40)+Math.abs(p/40))%3===0)place('mobiliario/banco_praca',r+8.1,p-8.1,Math.random()*6,1.1,null,0);
+  }
+ }
+ const vehicles=['veiculos/carro','veiculos/taxi','veiculos/onibus'];let vi=0;
+ for(let r=-140;r<=140;r+=40){
+  for(let p=-100;p<=100;p+=50){
+   const key=vehicles[vi++%vehicles.length],x=r+(vi%2?2.4:-2.4),z=p;
+   place(key,x,z,Math.PI/2,.95,[2.5,4.6],.08);
+  }
+ }
+ for(const [x,z] of [[-150,-100],[-150,100],[150,-100],[150,100],[-100,-150],[100,-150],[-100,150],[100,150]])place('mobiliario/ponto_onibus',x,z,Math.PI/2,1.2,null,0);
+ // Low green belt and clear boundary markers make the 320m city limits legible.
+ const fenceMat=mat(0x477b4c),postMat=mat(0x806143);
+ for(let p=-156;p<=156;p+=8){
+  for(const z of [-156,156]){
+   add(world,new THREE.CylinderGeometry(.14,.18,1.4,7),postMat,p,.7,z);
+   if(p%16===0)add(world,new THREE.IcosahedronGeometry(.72,1),fenceMat,p,1.65,z);
+  }
+  for(const x of [-156,156]){
+   add(world,new THREE.CylinderGeometry(.14,.18,1.4,7),postMat,x,.7,p);
+   if(p%16===0)add(world,new THREE.IcosahedronGeometry(.72,1),fenceMat,x,1.65,p);
+  }
+ }
+ sign(0,5.5,-154,'WELCOME TO SUNNY CITY');sign(0,4.2,154,'SUNNY CITY — DOWNTOWN');
  buildGrid();
 }
-function cell(x,z){return{x:clamp(Math.floor(x+H),0,N-1),z:clamp(Math.floor(z+H),0,N-1)}}
-function cp(x,z){return{x:-H+x+.5,z:-H+z+.5}}
+function cell(x,z){return{x:clamp(Math.floor((x+H)/C),0,N-1),z:clamp(Math.floor((z+H)/C),0,N-1)}}
+function cp(x,z){return{x:-H+(x+.5)*C,z:-H+(z+.5)*C}}
 function buildGrid(){blocked=new Uint8Array(N*N);for(let z=0;z<N;z++)for(let x=0;x<N;x++){const p=cp(x,z);for(const o of obstacles){if(Math.abs(p.x-o.x)<o.w/2+.42&&Math.abs(p.z-o.z)<o.d/2+.42){blocked[idx(x,z)]=1;break}}if(Math.abs(p.x)>H-1||Math.abs(p.z)>H-1)blocked[idx(x,z)]=1}flow=new Int16Array(N*N)}
 function hit(x,z,r){if(Math.abs(x)>H-1-r||Math.abs(z)>H-1-r)return true;for(const o of obstacles){const qx=clamp(x,o.x-o.w/2,o.x+o.w/2),qz=clamp(z,o.z-o.d/2,o.z+o.d/2),dx=x-qx,dz=z-qz;if(dx*dx+dz*dz<r*r)return true}return false}
 function moveObj(o,dx,dz,r){let x=o.position.x+dx;if(!hit(x,o.position.z,r))o.position.x=x;let z=o.position.z+dz;if(!hit(o.position.x,z,r))o.position.z=z}
@@ -148,7 +215,7 @@ function flowBuild(){flow.fill(32767);let c=cell(hero.position.x,hero.position.z
 function character(key){const g=cloneScene(key,true);g.position.set(0,0,0);g.traverse(o=>{if(o.isMesh)o.castShadow=false});return g}
 function animateModel(g,clips,kind){if(!clips||!clips.length)return null;const mixer=new THREE.AnimationMixer(g);let clip=clips.find(c=>c.name.toLowerCase().includes(kind))||clips[0];mixer.clipAction(clip).play();return mixer}
 function addGun(g){const gun=new THREE.Group();gun.position.set(.18,1.08,.16);gun.scale.setScalar(.58);g.add(gun);const dark=mat(0x263e58,.38,.5),blue=mat(0x54dfff,.28,.45,0x1484b8),gold=mat(0xffd14d,.35,.25);add(gun,new THREE.BoxGeometry(.22,.22,.62),dark,0,0,.26);add(gun,new THREE.CylinderGeometry(.075,.11,.48,10),blue,0,0,.72).rotation.x=Math.PI/2;add(gun,new THREE.TorusGeometry(.11,.025,6,12),gold,0,0,.97).rotation.x=Math.PI/2;add(gun,new THREE.BoxGeometry(.13,.3,.16),dark,0,-.18,.15);return gun}
-function heroModel(){hero=character('rally_driver_man_01');hero.traverse(o=>{if(o.isMesh)o.castShadow=true});const bounds=new THREE.Box3().setFromObject(hero),size=bounds.getSize(new THREE.Vector3()),realScale=1.78/Math.max(size.y,.01);hero.scale.setScalar(realScale);hero.position.y=-bounds.min.y*realScale;scene.add(hero);const clips=cache.rally_driver_man_01.animations||[];heroMixer=animateModel(hero,clips,'idle')||new THREE.AnimationMixer(hero);heroActions={idle:clips.find(c=>/idle|parado/i.test(c.name))||clips[0],walk:clips.find(c=>/walk|run|correr/i.test(c.name))||clips[0]};addGun(hero);return hero}
+function heroModel(){hero=character('rally_driver_man_01');hero.traverse(o=>{if(o.isMesh)o.castShadow=true});const bounds=new THREE.Box3().setFromObject(hero),size=bounds.getSize(new THREE.Vector3()),realScale=1.72/Math.max(size.y,.01);hero.scale.setScalar(realScale);hero.position.y=-bounds.min.y*realScale;scene.add(hero);const clips=cache.rally_driver_man_01.animations||[];heroMixer=animateModel(hero,clips,'idle')||new THREE.AnimationMixer(hero);heroActions={idle:clips.find(c=>/idle|parado/i.test(c.name))||clips[0],walk:clips.find(c=>/walk|run|correr/i.test(c.name))||clips[0]};addGun(hero);return hero}
 const kinds=[
  {name:'TRALALERO TRALALA',type:'shark',hp:38,s:2.25,r:.65,d:8},
  {name:'TUNG TUNG SAHUR',type:'log',hp:58,s:1.45,r:.58,d:13},
@@ -205,18 +272,18 @@ function updateBullets(dt){for(let i=bullets.length-1;i>=0;i--){const b=bullets[
 function updateDrops(dt){for(let i=drops.length-1;i>=0;i--){const d=drops[i],p=d.m.position,dx=hero.position.x-p.x,dz=hero.position.z-p.z,dist=Math.hypot(dx,dz);if(dist<magnet){p.x+=dx*dt*5;p.z+=dz*dt*5}if(dist<.7){if(d.coin)earned+=d.coin;else gain(d.xp);scene.remove(d.m);drops.splice(i,1)}}}
 function finish(){if(ended)return;ended=true;active=false;bank+=earned;best=Math.max(best,kills);save();$('hud').style.display='none';showModal('💫','RUN OVER','THE MEMES GOT YOU!','You survived '+Math.floor(t)+' seconds, defeated '+kills+' meme mobs and earned '+earned+' coins.',[''],'TRY AGAIN','MAIN MENU');$('modalPrimary').style.display='block';$('modalSecondary').style.display='block';$('modalPrimary').onclick=start;$('modalSecondary').onclick=menu}
 function clearRun(){for(const e of enemies)scene.remove(e.g);for(const b of bullets)scene.remove(b.m);for(const d of drops)scene.remove(d.m);enemies=[];bullets=[];drops=[];if(hero){scene.remove(hero);hero=null}heroMixer=null;heroActions={};heroMoving=false}
-function start(){if(!ready)return;clearRun();active=true;paused=false;ended=false;t=0;spawnT=.8;flowT=0;shotT=0;dashT=0;invuln=0;hp=100;maxHp=100;xp=0;xpNeed=12;lvl=1;kills=0;earned=0;damage=22;rate=.28;speed=7.1;magnet=4;move={x:0,y:0};aim=0;aimManual=false;hero=heroModel();hero.position.set(0,hero.position.y,0);$('menu').style.display='none';$('modal').style.display='none';$('hud').style.display='block';camera.position.set(0,4.2,-8);camera.lookAt(0,1,3);hud();toast('SURVIVE SUNNY CITY!');audio(540,.1)}
+function start(){if(!ready)return;clearRun();active=true;paused=false;ended=false;t=0;spawnT=.8;flowT=0;shotT=0;dashT=0;invuln=0;hp=100;maxHp=100;xp=0;xpNeed=12;lvl=1;kills=0;earned=0;damage=22;rate=.28;speed=7.1;magnet=4;move={x:0,y:0};aim=0;aimManual=false;hero=heroModel();hero.position.set(0,hero.position.y,0);$('menu').style.display='none';$('modal').style.display='none';$('hud').style.display='block';camera.position.set(.6,3.1,-7);camera.lookAt(0,1.35,2.5);hud();toast('SURVIVE SUNNY CITY!');audio(540,.1)}
 function menu(){active=false;paused=false;clearRun();$('hud').style.display='none';$('modal').style.display='none';$('menu').style.display='flex';$('bestStat').textContent=best;$('bankStat').textContent=bank;camera.position.set(0,25,24);camera.lookAt(0,0,0)}
 function pause(){if(!active)return;paused=true;showModal('⏸','PAUSED','Take a break','Your survival run is paused.','','RESUME','QUIT TO MENU');$('modalPrimary').onclick=()=>{$('modal').style.display='none';paused=false};$('modalSecondary').onclick=menu}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35))}
-function init(){renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;scene=new THREE.Scene();scene.background=new THREE.Color(0x91dcff);scene.fog=new THREE.Fog(0x91dcff,95,145);camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,180);camera.position.set(0,4.2,-8);camera.lookAt(0,1,3);scene.add(new THREE.HemisphereLight(0xe9fbff,0x6b9b64,2.0));const sun=new THREE.DirectionalLight(0xfff4d7,2.2);sun.position.set(-12,26,14);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-48;sun.shadow.camera.right=48;sun.shadow.camera.top=48;sun.shadow.camera.bottom=-48;sun.shadow.bias=-.0003;scene.add(sun);clock=new THREE.Clock();window.addEventListener('resize',resize);controls();animate();preload().then(()=>{buildCity();ready=true;$('loading').style.display='none';$('menu').style.display='flex';$('bestStat').textContent=best;$('bankStat').textContent=bank;$('startBtn').disabled=false;toast('SUNNY CITY READY')}).catch(e=>{$('loadText').textContent='Could not load game assets: '+e.message;$('loadText').style.color='#c44';console.error(e)})}
+function init(){renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;scene=new THREE.Scene();scene.background=new THREE.Color(0x91dcff);scene.fog=new THREE.Fog(0x91dcff,210,360);camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,420);camera.position.set(0,4.2,-8);camera.lookAt(0,1,3);scene.add(new THREE.HemisphereLight(0xe9fbff,0x6b9b64,2.0));const sun=new THREE.DirectionalLight(0xfff4d7,2.2);sun.position.set(-12,26,14);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.bias=-.0003;scene.add(sun);clock=new THREE.Clock();window.addEventListener('resize',resize);controls();animate();preload().then(()=>{buildCity();ready=true;$('loading').style.display='none';$('menu').style.display='flex';$('bestStat').textContent=best;$('bankStat').textContent=bank;$('startBtn').disabled=false;toast('SUNNY CITY READY')}).catch(e=>{$('loadText').textContent='Could not load game assets: '+e.message;$('loadText').style.color='#c44';console.error(e)})}
 function controls(){const joy=$('joy'),knob=$('joyKnob');let jid=null;function joyMove(e){const r=joy.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),s=Math.min(1,40/(l||1));move.x=x*s/40;move.y=y*s/40;knob.style.transform='translate('+x*s+'px,'+y*s+'px)'}joy.onpointerdown=e=>{jid=e.pointerId;joy.setPointerCapture(jid);joyMove(e)};joy.onpointermove=e=>{if(e.pointerId===jid)joyMove(e)};function joyEnd(e){if(e.pointerId===jid){jid=null;move={x:0,y:0};knob.style.transform='translate(0,0)'}}joy.onpointerup=joyEnd;joy.onpointercancel=joyEnd;
  const aimPad=$('aim'),dot=$('aimDot');let aid=null;function aimMove(e){const r=aimPad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),s=Math.min(1,38/(l||1));aimVec.x=x*s/38;aimVec.y=-y*s/38;aimHeld=true;aimManual=true;dot.style.transform='translate('+x*s+'px,'+y*s+'px)'}aimPad.onpointerdown=e=>{aid=e.pointerId;aimPad.setPointerCapture(aid);aimMove(e)};aimPad.onpointermove=e=>{if(e.pointerId===aid)aimMove(e)};function aimEnd(e){if(e.pointerId===aid){aid=null;aimHeld=false;dot.style.transform='translate(0,0)'}}aimPad.onpointerup=aimEnd;aimPad.onpointercancel=aimEnd;
  $('fireBtn').onpointerdown=e=>{fireHeld=true;$('fireBtn').setPointerCapture(e.pointerId)};$('fireBtn').onpointerup=()=>fireHeld=false;$('fireBtn').onpointercancel=()=>fireHeld=false;$('dashBtn').onclick=dash;$('pauseBtn').onclick=pause;
  $('game').onpointerdown=e=>{if(e.pointerType==='mouse'&&active){mouse.down=true;mouse.x=e.clientX;mouse.y=e.clientY}};$('game').onpointermove=e=>{if(mouse.down){mouse.x=e.clientX;mouse.y=e.clientY}};window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')mouse.down=false});
  window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.code==='Space')dash();if(e.key==='Escape')pause()});window.addEventListener('keyup',e=>keys[e.key]=false);
  $('startBtn').disabled=true;$('startBtn').onclick=start;$('howBtn').onclick=()=>showModal('🎮','CONTROLS','How to play','Left stick: move. Right stick: aim. Hold the fire button to shoot. Tap ⚡ to dash. Collect glowing XP and choose upgrades. Enemies follow paths around buildings, so use streets and alleys to escape.','','GOT IT','CLOSE');$('modalPrimary').onclick=()=>{$('modal').style.display='none';paused=false};$('modalSecondary').onclick=()=>{$('modal').style.display='none';paused=false};$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent='SOUND: '+(soundOn?'ON':'OFF')}}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(active&&!paused){t+=dt;updatePlayer(dt);updateEnemies(dt);updateBullets(dt);updateDrops(dt);spawnT-=dt;if(spawnT<=0&&enemies.length<Math.min(48,10+Math.floor(t/4))){spawn();spawnT=Math.max(.28,1.15-t*.0035)}hud();const forward=new THREE.Vector3(Math.sin(aim),0,Math.cos(aim));const camPos=hero.position.clone().add(new THREE.Vector3(-forward.x*7.2,3.35,-forward.z*7.2));const look=hero.position.clone().add(new THREE.Vector3(0,1.18,0)).addScaledVector(forward,2.5);camera.position.lerp(camPos,Math.min(1,dt*5.5));camera.lookAt(look)}renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(active&&!paused){t+=dt;updatePlayer(dt);updateEnemies(dt);updateBullets(dt);updateDrops(dt);spawnT-=dt;if(spawnT<=0&&enemies.length<Math.min(48,10+Math.floor(t/4))){spawn();spawnT=Math.max(.28,1.15-t*.0035)}hud();const forward=new THREE.Vector3(Math.sin(aim),0,Math.cos(aim)),right=new THREE.Vector3(forward.z,0,-forward.x);let camX=0,camZ=0;for(const d of [7.2,6.2,5.2,4.2]){camX=hero.position.x-forward.x*d+right.x*.62;camZ=hero.position.z-forward.z*d+right.z*.62;if(!hit(camX,camZ,.38))break}const camPos=new THREE.Vector3(camX,hero.position.y+2.85,camZ),look=hero.position.clone().add(new THREE.Vector3(0,1.28,0)).addScaledVector(forward,2.4);camera.position.lerp(camPos,1-Math.exp(-dt*7));camera.lookAt(look)}renderer.render(scene,camera)}
 init();
 </script>
 </body>
