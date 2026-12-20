@@ -42,10 +42,13 @@ if (!source.includes('const N=160,C=2,H=160')) throw new Error('Expanded 320m Su
 if (!source.includes('new THREE.PlaneGeometry(320,320)')) throw new Error('320m x 320m city ground is missing');
 if (!source.includes('for(let v=-140;v<=140;v+=40)')) throw new Error('Large city street grid is missing');
 if (!source.includes("['publicos/hospital',1.65,15,14]")) throw new Error('Scaled realistic city building set is missing');
-if (!source.includes('new THREE.PerspectiveCamera(68')) throw new Error('Third-person perspective camera is missing');
-if (!source.includes('hero.position.x-forward.x*d+right.x*.62')) throw new Error('Third-person shoulder follow camera is missing');
-if (!source.includes('if(!hit(camX,camZ,.38))break')) throw new Error('Camera obstruction avoidance is missing');
+if (!source.includes('new THREE.PerspectiveCamera(62')) throw new Error('Third-person perspective camera is missing');
+if (!source.includes('hero.position.x-forward.x*d+right.x*.38')) throw new Error('Third-person shoulder follow camera is missing');
+if (!source.includes('if(!hit(camX,camZ,.32))break')) throw new Error('Camera obstruction avoidance is missing');
 if (!source.includes('realScale=1.72/Math.max(size.y,.01)')) throw new Error('Player 1.72m real-world height normalization is missing');
+if (!source.includes('mobScale=1.72/Math.max(mobSize.y,.01)')) throw new Error('Meme mobs must be normalized to the same 1.72m height as the player');
+if (!source.includes('new THREE.InstancedMesh(geometry,material,items.length)')) throw new Error('Dense instanced city props are missing');
+if (!source.includes('kioskBody=mat(') || !source.includes('obstacles.push({x:bx+11,z:bz-11,w:4.4,d:4.1})')) throw new Error('Dense neighborhood kiosk infill is missing');
 if (!source.includes('hero.position.set(0,hero.position.y,-8)')) throw new Error('Safe city-square player spawn is missing');
 if (!source.includes("type:'shark'") || !source.includes("type:'log'") || !source.includes("type:'croc'") || !source.includes("type:'ballerina'")) throw new Error('Meme enemy character set is incomplete');
 if (source.includes("key:'crowd_spectator_man_red_tshirt_shorts'")) throw new Error('Human crowd characters must not be used as enemies');
