@@ -38,6 +38,12 @@ if (!source.includes('preload().then(()=>{buildCity();ready=true;')) {
   throw new Error('Sunny City must be built only after its bundled models load');
 }
 if (!html.includes('SUNNY CITY')) throw new Error('Sunny City branding/map is missing');
+if (!source.includes('const N=80,C=1,H=40')) throw new Error('Expanded 80x80 Sunny City world is missing');
+if (!source.includes('new THREE.PerspectiveCamera(62')) throw new Error('Third-person perspective camera is missing');
+if (!source.includes('camPos=hero.position.clone().add(new THREE.Vector3(-forward.x*7.2,3.35,-forward.z*7.2))')) throw new Error('Follow camera must stay behind the player');
+if (!source.includes('realScale=1.78/Math.max(size.y,.01)')) throw new Error('Player real-world height normalization is missing');
+if (!source.includes("type:'shark'") || !source.includes("type:'log'") || !source.includes("type:'croc'") || !source.includes("type:'ballerina'")) throw new Error('Meme enemy character set is incomplete');
+if (source.includes("key:'crowd_spectator_man_red_tshirt_shorts'")) throw new Error('Human crowd characters must not be used as enemies');
 if (!html.includes('"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"') ||
     !html.includes('"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"')) {
   throw new Error('Three.js CDN import map is missing');
